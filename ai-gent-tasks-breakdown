@@ -1,0 +1,521 @@
+🤖 AI-Agent Implementation Plan
+Self-Service Developer Infrastructure Platform (AWS MVP)
+🧠 Agent Operating Model
+
+The AI agent should:
+
+Work iteratively
+
+Build testable modules
+
+Validate at each layer
+
+Avoid building unused abstractions
+
+Prefer modular infrastructure design
+
+Ensure idempotency
+
+Enforce security best practices
+
+PHASE 0 — Repository & Project Scaffolding
+Task 0.1 — Create Monorepo Structure
+Output:
+/platform
+  /frontend
+  /backend
+  /worker
+  /infrastructure
+  /terraform-modules
+  /docs
+Requirements:
+
+Use clean modular separation
+
+Include README for each module
+
+Include docker-compose for local dev
+
+Task 0.2 — Define Global Configuration Model
+
+Create shared config structure:
+
+{
+  "aws_region_default": "us-east-1",
+  "max_env_per_user": 2,
+  "allowed_instance_types": [...],
+  "max_ttl_hours": 72
+}
+
+Store in:
+
+YAML or JSON
+
+Environment variables override
+
+Validation:
+
+Config loads successfully
+
+Schema validated
+
+PHASE 1 — Core Data Layer
+Task 1.1 — Database Schema Design
+
+Design PostgreSQL schema.
+
+Tables required:
+
+users
+
+id
+
+email
+
+role
+
+team_id
+
+created_at
+
+teams
+
+id
+
+name
+
+quota_limit
+
+environments
+
+id
+
+name
+
+owner_id
+
+team_id
+
+region
+
+status
+
+ttl
+
+estimated_cost
+
+resource_spec (JSONB)
+
+terraform_state_key
+
+created_at
+
+environment_logs
+
+id
+
+environment_id
+
+message
+
+timestamp
+
+Validation:
+
+Migrations run successfully
+
+Constraints enforced
+
+Foreign keys valid
+
+Task 1.2 — ORM / DB Access Layer
+
+Create models
+
+Create CRUD operations
+
+Add transaction handling
+
+Validation:
+
+Unit tests for CRUD
+
+PHASE 2 — Authentication & RBAC
+Task 2.1 — Implement Authentication
+
+MVP Option:
+
+Email + password
+OR
+
+OAuth provider
+
+Requirements:
+
+JWT tokens
+
+Token expiration
+
+Password hashing (bcrypt)
+
+Task 2.2 — Implement RBAC
+
+Roles:
+
+admin
+
+developer
+
+Rules:
+
+Developer can manage own environments
+
+Admin can manage all
+
+Validation:
+
+Access control tests
+
+PHASE 3 — Environment API
+Task 3.1 — Create Environment API
+
+POST /environments
+
+Responsibilities:
+
+Validate request schema
+
+Enforce quotas
+
+Validate instance types
+
+Estimate cost
+
+Persist record (status = provisioning)
+
+Publish provisioning job
+
+Task 3.2 — List Environments API
+
+GET /environments
+
+Must:
+
+Filter by user/team
+
+Return status
+
+Return TTL remaining
+
+Task 3.3 — Delete Environment API
+
+DELETE /environments/{id}
+
+Must:
+
+Change status to destroying
+
+Queue destroy job
+
+Validation:
+
+Endpoints tested
+
+Edge cases handled
+
+PHASE 4 — Provisioning Engine
+Task 4.1 — Design Terraform Module Structure
+
+Create modules:
+
+terraform-modules/
+  vpc/
+  eks/
+  ec2/
+  rds_postgres/
+  redis/
+  s3/
+
+Each module must:
+
+Accept variables
+
+Output values
+
+Include tagging
+
+Task 4.2 — Dynamic Module Composition Logic
+
+Agent must implement:
+
+Parse resource_spec
+
+Generate Terraform main file dynamically
+
+Include only selected modules
+
+Example logic:
+
+If:
+
+"eks": { "enabled": true }
+
+Then include:
+
+module "eks" { ... }
+
+Validation:
+
+Terraform validate passes
+
+Plan succeeds
+
+Task 4.3 — Terraform State Backend
+
+Configure:
+
+S3 remote state
+
+DynamoDB lock table
+
+Each environment:
+
+Unique state key
+
+Task 4.4 — Implement Worker
+
+Worker responsibilities:
+
+Create:
+
+Generate Terraform files
+
+Run terraform init
+
+Run terraform apply
+
+Capture stdout
+
+Store logs
+
+Capture outputs
+
+Update DB status
+
+Destroy:
+
+Run terraform destroy
+
+Remove state
+
+Update DB
+
+Validation:
+
+Simulated provisioning run
+
+Retry works
+
+Locking enforced
+
+PHASE 5 — TTL Scheduler
+Task 5.1 — Background Expiration Job
+
+Every hour:
+
+Query environments where:
+ttl IS NOT NULL
+created_at + ttl < now
+
+Trigger destroy
+
+Validation:
+
+Expired env auto-destroyed
+
+PHASE 6 — Cost Estimation Engine
+Task 6.1 — Implement Static Cost Model
+
+Create pricing map:
+
+{
+  "t3.micro": 0.0104,
+  "db.t3.micro": 0.017
+}
+
+Calculate:
+
+Hourly estimate
+
+Daily estimate
+
+Return during creation preview.
+
+Validation:
+
+Cost calculated correctly
+
+PHASE 7 — Secrets Handling
+Task 7.1 — Capture Terraform Outputs
+
+Example outputs:
+
+DB endpoint
+
+DB password
+
+EC2 public IP
+
+Store securely:
+
+Encrypted column
+OR
+
+AWS Secrets Manager
+
+Validation:
+
+Secrets not logged
+
+Encrypted at rest
+
+PHASE 8 — Frontend
+Task 8.1 — Environment Creation Form
+
+Dynamic UI:
+
+Toggle resources
+
+Show dependent fields
+
+Show estimated cost
+
+Validation:
+
+Form schema matches backend spec
+
+Task 8.2 — Environment Detail View
+
+Display:
+
+Status
+
+Logs
+
+Resource outputs
+
+TTL countdown
+
+Delete button
+
+PHASE 9 — Guardrails
+Task 9.1 — Enforce Quotas
+
+Before provisioning:
+
+Check user environment count
+
+Check resource size limits
+
+Reject invalid request
+
+Task 9.2 — Resource Tagging Enforcement
+
+All Terraform modules must include:
+
+tags = {
+  environment_id = var.environment_id
+  owner          = var.owner
+  team           = var.team
+}
+
+Validation:
+
+AWS console shows tags
+
+PHASE 10 — Observability
+Task 10.1 — Logging System
+
+Structured logs
+
+Log provisioning step
+
+Log errors
+
+Task 10.2 — Metrics
+
+Track:
+
+Provision duration
+
+Failure rate
+
+Active environments count
+
+PHASE 11 — Hardening & Reliability
+Task 11.1 — Idempotency Testing
+
+Retry apply
+
+Retry destroy
+
+Ensure no duplicate resources
+
+Task 11.2 — Failure Rollback Strategy
+
+If apply fails:
+
+Run destroy automatically
+
+Mark status = failed
+
+PHASE 12 — Multi-Cloud Extension Hooks (Design Only)
+
+Agent must design interfaces so:
+
+Future providers can implement:
+
+ProvisionerInterface
+  - Create()
+  - Destroy()
+  - Validate()
+
+Without rewriting backend.
+
+🧩 AI Agent Behavioral Rules
+
+The AI agent must:
+
+Never allow raw AWS credential exposure
+
+Never generate unbounded resource sizes
+
+Always validate input
+
+Always enforce tagging
+
+Use modular Terraform
+
+Log every provisioning step
+
+🏁 Completion Criteria
+
+System is considered MVP complete when:
+
+Developer can login
+
+Create environment with any optional resource combination
+
+Provision AWS resources successfully
+
+View outputs
+
+Delete environment
+
+TTL expiration works
+
+Quotas enforced
+
+State stored remotely
+
+Costs estimated

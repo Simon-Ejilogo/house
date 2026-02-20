@@ -1,0 +1,1075 @@
+📘 Project Vision Document
+Self-Service Developer Infrastructure Platform (AWS-first MVP)
+1️⃣ Problem Statement
+
+In many organizations:
+
+Developers must request infrastructure from DevOps
+
+Provisioning takes hours or days
+
+Environments are inconsistent
+
+Costs grow uncontrollably
+
+Dev environments are not ephemeral
+
+Infrastructure knowledge is siloed
+
+This creates:
+
+Slow iteration cycles
+
+DevOps bottlenecks
+
+Misconfigured infrastructure
+
+Shadow IT
+
+Poor developer experience
+
+2️⃣ Solution Overview
+
+Build a platform installable anywhere that:
+
+Allows developers to log in
+
+Select required infrastructure components
+
+Automatically provisions infrastructure in connected environments (AWS first)
+
+Automatically integrates resources together
+
+Optionally auto-destroys environments
+
+Provides visibility, control, and guardrails
+
+This platform acts as an Internal Developer Platform (IDP) and a multi-cloud control plane.
+
+3️⃣ Core Principles
+
+Self-service for developers
+
+Guardrails for safety
+
+Opinionated templates
+
+Ephemeral-first (but persistent allowed)
+
+Multi-cloud extensible
+
+Cloud-agnostic abstraction layer
+
+Infrastructure as Code driven
+
+Designed for future AI automation
+
+4️⃣ Core Capabilities (Functional Requirements)
+4.1 User Management
+
+Authentication (SSO / OAuth / OIDC)
+
+Role-based access control (RBAC)
+
+User quotas
+
+Team-based resource limits
+
+4.2 Environment Management
+
+Developers can:
+
+Create environment
+
+View environments
+
+Delete environment
+
+Extend TTL
+
+View cost estimate
+
+Download credentials
+
+View provisioning logs
+
+Each environment is:
+
+Isolated
+
+Tagged
+
+Traceable
+
+Auditable
+
+4.3 Infrastructure Types (Expanded Resource Catalog)
+Mandatory Base
+
+Kubernetes cluster (AWS EKS for MVP)
+
+Optional Compute
+
+EC2 VM instances
+
+Spot instances
+
+Auto-scaling group
+
+Bastion host
+
+GPU instance (future)
+
+ARM instances (Graviton)
+
+Databases (Common Developer Needs)
+
+Relational:
+
+PostgreSQL (RDS)
+
+MySQL (RDS)
+
+NoSQL:
+
+MongoDB (self-hosted or DocumentDB)
+
+DynamoDB
+
+In-memory:
+
+Redis (ElastiCache)
+
+Search:
+
+OpenSearch / Elasticsearch
+
+Analytics:
+
+ClickHouse (future)
+
+Messaging / Eventing
+
+Kafka (MSK or self-hosted)
+
+RabbitMQ
+
+SQS
+
+SNS
+
+NATS
+
+Object Storage
+
+S3 bucket
+
+Preconfigured bucket with lifecycle rules
+
+Networking
+
+VPC
+
+Subnets
+
+Security groups
+
+NAT gateway
+
+Ingress controller
+
+Load balancer
+
+Public/private endpoints
+
+CI/CD & Dev Integrations
+
+GitHub webhook integration
+
+GitLab integration
+
+Auto namespace per branch
+
+Preview environments per PR
+
+Observability (Often Forgotten)
+
+Prometheus
+
+Grafana
+
+Loki
+
+CloudWatch integration
+
+Logging aggregation
+
+Basic tracing (OpenTelemetry)
+
+Secrets & Config
+
+AWS Secrets Manager
+
+HashiCorp Vault
+
+Kubernetes secrets injection
+
+Dev Utilities
+
+Pre-installed namespace
+
+Pre-configured ingress
+
+Pre-installed cert-manager
+
+Helm support
+
+Docker registry access
+
+Container image pull secret
+
+5️⃣ Environment Types
+
+Each environment may include:
+
+Dedicated EKS cluster
+OR
+
+Shared cluster with isolated namespace
+
+For MVP:
+Dedicated cluster per environment (simpler isolation model).
+
+Future:
+Namespace isolation mode.
+
+6️⃣ Resource Integration Logic
+
+The platform must automatically:
+
+Inject DB credentials into Kubernetes secrets
+
+Inject Redis endpoint into deployment configs
+
+Attach IAM roles to cluster
+
+Configure networking rules between services
+
+Tag all resources with environment ID
+
+Store outputs securely
+
+The developer should NOT manually wire services.
+
+7️⃣ Non-Functional Requirements
+Scalability
+
+Support 100+ environments
+
+Concurrent provisioning jobs
+
+Security
+
+IAM role assumption
+
+Least privilege
+
+Network isolation
+
+Encrypted secrets
+
+Audit logging
+
+Cost Control
+
+Quotas per user
+
+Budget limits
+
+TTL auto-destroy option
+
+Resource size restrictions
+
+Reliability
+
+Idempotent provisioning
+
+Safe retries
+
+State tracking
+
+Drift detection
+
+8️⃣ Architecture Components
+8.1 Web UI
+
+Environment creation
+
+Status view
+
+Cost estimation
+
+Logs view
+
+8.2 API Backend
+
+Authentication
+
+Environment CRUD
+
+Validation
+
+Quota checks
+
+State persistence
+
+8.3 Orchestrator / Job Worker
+
+Executes provisioning workflow
+
+Calls Terraform
+
+Handles failures
+
+Runs destroy jobs
+
+8.4 Infrastructure Layer
+
+Terraform (primary engine)
+
+Helm charts
+
+Kubernetes manifests
+
+8.5 Cloud Integration Layer
+
+For AWS MVP:
+
+EKS
+
+EC2
+
+RDS
+
+ElastiCache
+
+S3
+
+IAM
+
+VPC
+
+CloudWatch
+
+9️⃣ Lifecycle Flow
+
+Create:
+
+Validate input
+
+Check quota
+
+Generate infra plan
+
+Provision VPC
+
+Provision EKS
+
+Provision DB/cache
+
+Configure IAM
+
+Deploy base services
+
+Store outputs
+
+Mark running
+
+Destroy:
+
+Mark destroying
+
+Run Terraform destroy
+
+Clean secrets
+
+Mark deleted
+
+🔟 Observability & Visibility
+
+Each environment should show:
+
+Status
+
+Provisioning steps
+
+Logs
+
+Cloud resource links
+
+Cost estimate
+
+TTL countdown
+
+1️⃣1️⃣ Cost Strategy (Critical)
+
+You must:
+
+Tag all AWS resources
+
+Calculate estimated cost at request time
+
+Optionally integrate AWS Cost Explorer later
+
+Hard-limit instance types
+
+1️⃣2️⃣ Future AI Integration Design
+
+This platform should later allow:
+
+User input:
+
+“Give me a Node.js dev environment with Postgres and Redis”
+
+AI should:
+
+Map intent → template
+
+Fill Terraform variables
+
+Trigger provisioning
+
+Suggest cost optimization
+
+To enable this:
+
+Keep templates structured
+
+Keep resource catalog machine-readable
+
+Expose API for orchestration
+
+1️⃣3️⃣ What You Might Have Missed
+
+Here are critical areas many people forget:
+
+🔒 IAM Isolation Strategy
+
+Per-environment IAM roles
+or shared roles with scoped policies?
+
+🌐 Networking Explosion
+
+NAT gateways are expensive.
+VPC-per-env is expensive.
+Consider shared VPC model later.
+
+📊 Drift Management
+
+What if someone edits AWS resources manually?
+
+💥 Partial Failure Handling
+
+If DB fails but cluster succeeds?
+Need rollback or repair.
+
+🧾 Audit Logging
+
+Who created what?
+When?
+Cost impact?
+
+🏷 Resource Tagging Standard
+
+Every resource must include:
+
+env_id
+
+owner
+
+team
+
+ttl
+
+cost_center
+
+🔐 Secret Rotation
+
+Auto rotate DB passwords?
+
+🧩 Template Versioning
+
+What if template changes?
+Do old environments upgrade?
+
+⚖ Multi-Tenancy Model
+
+Single AWS account?
+Multiple accounts?
+Role assumption?
+
+1️⃣4️⃣ Clear System Identity
+
+You are building:
+
+A lightweight Internal Developer Platform
+
+A multi-cloud abstraction control plane
+
+An infrastructure orchestration engine
+
+A developer self-service environment manager
+
+It is NOT:
+
+Just a Terraform wrapper
+
+Just a Kubernetes dashboard
+
+Just a DevOps tool
+
+1️⃣5️⃣ Final Concise Summary (For AI Agent Input)
+
+This system is:
+
+A self-service, installable control plane that allows authenticated developers to provision fully integrated development environments on AWS (MVP), including Kubernetes clusters (mandatory), optional VMs, databases, caches, messaging systems, storage, networking, and observability components. The platform must enforce guardrails, quotas, and cost limits while abstracting infrastructure complexity. Environments may be persistent or TTL-based. The system must automate integration between components and support future AI-driven environment generation.
+
+
+
+
+
+Technical System Specification
+Self-Service Developer Infrastructure Platform (AWS MVP)
+1. System Overview
+1.1 Purpose
+
+The system is a self-hosted, installable control plane that enables authenticated developers to provision isolated development environments on AWS through a structured, self-service interface.
+
+The platform abstracts infrastructure complexity while enforcing guardrails, quotas, and security policies.
+
+1.2 System Goals
+
+The system must:
+
+Allow developers to provision infrastructure without DevOps involvement
+
+Support fully optional resource selection
+
+Automatically integrate provisioned resources
+
+Support environment lifecycle management (create, monitor, destroy)
+
+Enforce quotas and cost controls
+
+Be extensible for multi-cloud support
+
+Be designed for future AI-based orchestration
+
+2. System Scope (MVP)
+2.1 Supported Cloud
+
+AWS only
+
+2.2 Supported Resource Types (All Optional)
+
+An environment may contain any combination of:
+
+Compute
+
+EKS Kubernetes cluster
+
+EC2 virtual machines
+
+Auto-scaling group
+
+Spot instances (optional)
+
+Bastion host (optional)
+
+Databases
+
+RDS PostgreSQL
+
+RDS MySQL
+
+DynamoDB
+
+MongoDB (self-hosted)
+
+Aurora (optional later)
+
+Caching
+
+Redis (ElastiCache)
+
+Messaging
+
+SQS
+
+SNS
+
+RabbitMQ (self-hosted)
+
+Kafka (future)
+
+Storage
+
+S3 bucket
+
+EBS volumes
+
+Networking
+
+VPC
+
+Subnets
+
+Security groups
+
+Load balancer
+
+NAT gateway (optional)
+
+Ingress controller (if K8s exists)
+
+Observability (Optional Add-ons)
+
+Prometheus
+
+Grafana
+
+Loki
+
+CloudWatch configuration
+
+Secrets Management
+
+AWS Secrets Manager
+
+Kubernetes secrets (if K8s exists)
+
+3. Core Concepts
+3.1 Environment
+
+An environment is a logical grouping of AWS resources created together and tracked under a single lifecycle.
+
+Attributes:
+
+id
+
+name
+
+owner
+
+team
+
+region
+
+created_at
+
+ttl (nullable)
+
+status
+
+estimated_cost
+
+resource_spec
+
+terraform_state_location
+
+3.2 Resource Specification Model
+
+The environment request must be structured and machine-readable.
+
+Example:
+
+{
+  "region": "us-east-1",
+  "ttl": null,
+  "resources": {
+    "eks": {
+      "enabled": true,
+      "node_count": 2,
+      "instance_type": "t3.medium"
+    },
+    "ec2": {
+      "enabled": true,
+      "count": 1,
+      "instance_type": "t3.small"
+    },
+    "postgres": {
+      "enabled": true,
+      "instance_class": "db.t3.micro"
+    },
+    "redis": {
+      "enabled": false
+    },
+    "s3": {
+      "enabled": true
+    }
+  }
+}
+
+All resources must be optional.
+
+4. System Architecture
+4.1 High-Level Architecture
+Developer
+   ↓
+Web UI / API
+   ↓
+Platform Backend
+   ↓
+Provisioning Orchestrator
+   ↓
+Terraform Engine
+   ↓
+AWS
+4.2 Components
+4.2.1 Web UI
+
+Responsibilities:
+
+Authentication
+
+Environment creation form
+
+Status view
+
+Cost preview
+
+Log view
+
+Delete action
+
+Must communicate with backend via REST API.
+
+4.2.2 API Backend
+
+Responsibilities:
+
+Authentication & RBAC
+
+Environment CRUD
+
+Validation
+
+Quota enforcement
+
+State tracking
+
+Trigger provisioning jobs
+
+Store metadata
+
+Technology (suggested):
+
+Go / Node.js
+
+PostgreSQL
+
+Redis (for job queue)
+
+4.2.3 Provisioning Orchestrator
+
+Responsibilities:
+
+Execute provisioning jobs
+
+Generate Terraform variable files
+
+Run terraform apply
+
+Handle retries
+
+Handle destroy workflows
+
+Capture logs
+
+Update status
+
+Must be asynchronous.
+
+4.2.4 Infrastructure Engine
+
+Primary engine:
+
+Terraform (or OpenTofu)
+
+Each resource category must be modular.
+
+Example module layout:
+
+modules/
+  vpc/
+  eks/
+  ec2/
+  rds_postgres/
+  redis/
+  s3/
+
+Each environment composes modules dynamically.
+
+4.2.5 State Management
+
+Terraform state must be stored remotely:
+
+S3 backend
+
+DynamoDB locking
+
+Each environment gets:
+
+Dedicated state file
+
+5. Lifecycle Management
+5.1 Create Environment
+
+Validate request
+
+Check quotas
+
+Persist environment (status = provisioning)
+
+Generate Terraform config
+
+Run apply
+
+Capture outputs
+
+Store secrets
+
+Mark status = running
+
+5.2 Destroy Environment
+
+Mark status = destroying
+
+Run terraform destroy
+
+Delete state
+
+Remove secrets
+
+Mark deleted
+
+5.3 TTL Logic
+
+TTL is optional.
+
+If ttl != null:
+
+Background scheduler checks expiration
+
+Triggers destroy automatically
+
+6. Security Model
+6.1 IAM Strategy
+
+Platform must use:
+
+IAM role assumption
+
+Least privilege policies
+
+Tagged resource ownership
+
+6.2 Isolation Model
+
+For MVP:
+
+Each environment gets:
+
+Dedicated VPC
+
+Isolated security groups
+
+Later:
+
+Shared VPC option
+
+6.3 Secrets
+
+Secrets must:
+
+Never be stored in plaintext
+
+Be encrypted at rest
+
+Be retrievable only by owner
+
+7. Guardrails & Governance
+7.1 Quotas
+
+Max environments per user
+
+Max environments per team
+
+Max resource sizes
+
+Max DB class
+
+Max EC2 count
+
+7.2 Cost Controls
+
+Estimated cost at creation
+
+Instance type restrictions
+
+Resource tagging
+
+Optional budget enforcement
+
+All AWS resources must include:
+
+environment_id
+
+owner
+
+team
+
+created_at
+
+ttl
+
+8. Failure Handling
+8.1 Partial Failures
+
+If provisioning fails:
+
+Options:
+
+Rollback entire environment
+OR
+
+Leave partial state and mark failed
+
+MVP recommendation:
+Rollback automatically.
+
+8.2 Idempotency
+
+Repeated provisioning job must:
+
+Not create duplicate resources
+
+Use Terraform state locking
+
+9. Observability
+
+Platform must track:
+
+Provisioning duration
+
+Failure rate
+
+Active environments
+
+Resource count
+
+Estimated cost
+
+System logs must be:
+
+Persistent
+
+Searchable
+
+10. Multi-Tenancy
+
+Users belong to:
+
+Teams
+
+Each environment linked to:
+
+owner
+
+team
+
+Future:
+
+Multi-account AWS strategy
+
+11. Extensibility Requirements
+
+The system must:
+
+Support adding new resource modules without backend rewrite
+
+Support additional cloud providers later
+
+Support AI-based orchestration layer
+
+Support template versioning
+
+12. Non-Functional Requirements
+Performance
+
+Concurrent provisioning supported
+
+Non-blocking API
+
+Scalability
+
+Support 100+ environments
+
+Horizontal worker scaling
+
+Reliability
+
+Terraform state locking
+
+Retry mechanism
+
+Safe destroy
+
+Security
+
+Encrypted secrets
+
+No credential leakage
+
+Audit trail
+
+13. Future Enhancements (Not MVP)
+
+Multi-cloud support
+
+GitOps integration
+
+PR-based preview environments
+
+Namespace isolation mode
+
+AI prompt-based environment creation
+
+Cost explorer integration
+
+Environment cloning
+
+Snapshotting
+
+14. System Identity
+
+This system is:
+
+A self-hosted developer infrastructure control plane that dynamically provisions and integrates AWS resources into isolated development environments through structured, guardrailed, self-service workflows.
+
+It is not:
+
+A generic Terraform wrapper
+
+A pure Kubernetes dashboard
+
+A cloud cost tool
+
+
+Convert this into a technical system specification
+
+Convert this into an AI-agent task breakdown
+
+Create a modular implementation roadmap
+
+Or design the data model schema in detail
